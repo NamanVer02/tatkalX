@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: tatkalx
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/tatkalx}
+    username: ${DATABASE_USERNAME:tatkalx}
+    password: ${DATABASE_PASSWORD:tatkalx_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+
+tatkalx:
+  jwt:
+    secret: ${JWT_SECRET:dGF0a2FseC1kZXYtand0LXNlY3JldC1rZXktbXVzdC1iZS1hdC1sZWFzdC0zMi1ieXRlcy1sb25n}
+    expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+  holds:
+    ttl-seconds: ${HOLD_TTL_SECONDS:300}
+    expiry-poll-interval-ms: ${EXPIRY_POLL_INTERVAL_MS:30000}
+    max-seats-per-hold: ${MAX_SEATS_PER_HOLD:10}
+  seed:
+    operator-email: ${DEV_OPERATOR_EMAIL:operator@tatkalx.local}
+    operator-password: ${DEV_OPERATOR_PASSWORD:Operator123!}
