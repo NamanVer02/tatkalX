@@ -82,6 +82,10 @@ public class Slot {
         return availableCapacity;
     }
 
+    public void setAvailableCapacity(int availableCapacity) {
+        this.availableCapacity = availableCapacity;
+    }
+
     public long getPriceCents() {
         return priceCents;
     }
