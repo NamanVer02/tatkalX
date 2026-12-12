@@ -4,6 +4,8 @@ import com.tatkalx.bookings.Booking;
 import com.tatkalx.bookings.BookingRepository;
 import com.tatkalx.bookings.BookingStateMachine;
 import com.tatkalx.bookings.BookingStatus;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,18 +21,21 @@ public class HoldExpiryProcessor {
     private final BookingStateMachine bookingStateMachine;
     private final CapacityReservationPort capacityReservationPort;
     private final Clock clock;
+    private final Counter holdsExpiredCounter;
 
     public HoldExpiryProcessor(
             HoldRepository holdRepository,
             BookingRepository bookingRepository,
             BookingStateMachine bookingStateMachine,
             CapacityReservationPort capacityReservationPort,
-            Clock clock) {
+            Clock clock,
+            MeterRegistry meterRegistry) {
         this.holdRepository = holdRepository;
         this.bookingRepository = bookingRepository;
         this.bookingStateMachine = bookingStateMachine;
         this.capacityReservationPort = capacityReservationPort;
         this.clock = clock;
+        this.holdsExpiredCounter = meterRegistry.counter("tatkalx.holds.expired");
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -54,5 +59,6 @@ public class HoldExpiryProcessor {
         bookingRepository.save(booking);
 
         capacityReservationPort.release(hold.getSlotId(), hold.getSeatCount());
+        holdsExpiredCounter.increment();
     }
 }

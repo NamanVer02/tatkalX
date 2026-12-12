@@ -1,5 +1,7 @@
 package com.tatkalx.bookings;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -19,10 +21,14 @@ public class BookingStateMachine {
 
     private final Clock clock;
     private final BookingEventPublisher eventPublisher;
+    private final Counter bookingsConfirmedCounter;
+    private final Counter bookingsCancelledCounter;
 
-    public BookingStateMachine(Clock clock, BookingEventPublisher eventPublisher) {
+    public BookingStateMachine(Clock clock, BookingEventPublisher eventPublisher, MeterRegistry meterRegistry) {
         this.clock = clock;
         this.eventPublisher = eventPublisher;
+        this.bookingsConfirmedCounter = meterRegistry.counter("tatkalx.bookings.confirmed");
+        this.bookingsCancelledCounter = meterRegistry.counter("tatkalx.bookings.cancelled");
     }
 
     public void transition(Booking booking, BookingStatus target) {
@@ -33,5 +39,10 @@ public class BookingStateMachine {
         }
         booking.updateStatus(target, clock.instant());
         eventPublisher.publishTransition(booking, current, target);
+        if (target == BookingStatus.CONFIRMED) {
+            bookingsConfirmedCounter.increment();
+        } else if (target == BookingStatus.CANCELLED) {
+            bookingsCancelledCounter.increment();
+        }
     }
 }
